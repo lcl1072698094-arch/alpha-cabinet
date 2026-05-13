@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Alpha-Cabinet 阿尔法内阁</title>
+<style>
+:root {
+  --bg: #0a0e1a;
+  --surface: #111827;
+  --surface2: #1a2332;
+  --card: #1e293b;
+  --card-hover: #253248;
+  --border: #2a3a4e;
+  --text: #f1f5f9;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --green: #22c55e;
+  --green-bg: rgba(34,197,94,0.12);
+  --red: #ef4444;
+  --red-bg: rgba(239,68,68,0.12);
+  --blue: #3b82f6;
+  --blue-bg: rgba(59,130,246,0.12);
+  --purple: #a855f7;
+  --purple-bg: rgba(168,85,247,0.12);
+  --orange: #f59e0b;
+  --orange-bg: rgba(245,158,11,0.12);
+  --yellow: #eab308;
+  --yellow-bg: rgba(234,179,8,0.12);
+  --cyan: #06b6d4;
+  --cyan-bg: rgba(6,182,212,0.12);
+  --radius: 14px;
+  --radius-sm: 10px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); overflow: hidden; height: 100vh; }
+input, textarea, button { font-family: inherit; }
+
+.app-shell { max-width: 430px; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; position: relative; background: var(--bg); }
+.status-bar { display: flex; justify-content: space-between; padding: 10px 20px 4px; font-size: 12px; color: var(--text2); font-weight: 600; }
+.app-header { padding: 4px 20px 12px; display: flex; justify-content: space-between; align-items: center; }
+.app-header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+.app-header h1 span { color: var(--blue); }
+.header-actions { display: flex; gap: 10px; }
+.header-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--surface2); border: none; color: var(--text2); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+.header-btn:hover { background: var(--card); color: var(--text); }
+
+.content { flex: 1; overflow-y: auto; padding: 0 16px 80px; scroll-behavior: smooth; }
+.content::-webkit-scrollbar { width: 0; }
+.page { display: none; animation: fadeUp 0.35s ease; }
+.page.active { display: block; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+.tab-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); max-width: 430px; width: 100%; background: rgba(17,24,39,0.95); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--border); display: flex; padding: 6px 0 env(safe-area-inset-bottom, 6px); z-index: 100; }
+.tab-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; cursor: pointer; color: var(--text3); transition: 0.2s; border: none; background: none; font-size: 10px; }
+.tab-item .tab-icon { font-size: 22px; line-height: 1; transition: 0.2s; }
+.tab-item.active { color: var(--blue); }
+.tab-item.active .tab-icon { transform: scale(1.1); }
+
+.section-title { font-size: 17px; font-weight: 700; margin: 20px 0 12px; display: flex; align-items: center; justify-content: space-between; }
+.section-title .more { font-size: 13px; color: var(--blue); font-weight: 500; cursor: pointer; }
+.card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 16px; margin-bottom: 12px; }
+
+.badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.badge-green { background: var(--green-bg); color: var(--green); }
+.badge-red { background: var(--red-bg); color: var(--red); }
+.badge-blue { background: var(--blue-bg); color: var(--blue); }
+.badge-orange { background: var(--orange-bg); color: var(--orange); }
+.badge-purple { background: var(--purple-bg); color: var(--purple); }
+.badge-cyan { background: var(--cyan-bg); color: var(--cyan); }
+.badge-yellow { background: var(--yellow-bg); color: var(--yellow); }
+
+.price-up { color: var(--green); }
+.price-down { color: var(--red); }
+
+/* ===== Scrollbar ===== */
+.content::-webkit-scrollbar { width: 3px; }
+.content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+/* ===== Splash ===== */
+.splash { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; animation: fadeIn 0.5s ease; background: var(--bg); }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.splash .logo { font-size: 56px; margin-bottom: 12px; }
+.splash h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
+.splash h1 span { color: var(--blue); }
+.splash p { color: var(--text3); margin-top: 6px; font-size: 14px; }
+.splash .loader { margin-top: 32px; width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.splash .ver { margin-top: 24px; font-size: 11px; color: var(--text3); padding: 4px 16px; border-radius: 20px; background: var(--surface); }
+
+/* ===== Page 1: Dashboard ===== */
+.portfolio-summary { text-align: center; padding: 24px 16px 20px; background: linear-gradient(135deg, #1a2332 0%, #111827 100%); border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 16px; position: relative; overflow: hidden; }
+.portfolio-summary::before { content: ''; position: absolute; top: -50%; right: -30%; width: 200px; height: 200px; background: radial-gradient(circle, rgba(59,130,246,0.06) 0%, transparent 70%); border-radius: 50%; }
+.portfolio-summary .label { font-size: 13px; color: var(--text3); margin-bottom: 4px; position: relative; }
+.portfolio-summary .value { font-size: 38px; font-weight: 800; letter-spacing: -1px; position: relative; }
+.portfolio-summary .change { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; padding: 4px 14px; border-radius: 20px; font-size: 14px; font-weight: 600; position: relative; }
+
+.quick-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+.stat-card { background: var(--card); border-radius: var(--radius-sm); padding: 12px 8px; text-align: center; border: 1px solid var(--border); }
+.stat-card .num { font-size: 18px; font-weight: 700; }
+.stat-card .lbl { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+.asset-breakdown { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px; }
+.asset-type-card { background: var(--card); border-radius: var(--radius-sm); padding: 14px; border: 1px solid var(--border); border-left: 3px solid; }
+.asset-type-card .at-label { font-size: 12px; color: var(--text3); }
+.asset-type-card .at-value { font-size: 16px; font-weight: 700; margin-top: 2px; }
+.asset-type-card .at-pct { font-size: 12px; font-weight: 600; margin-top: 2px; }
+
+.holding-mini { display: flex; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.holding-mini:last-child { border-bottom: none; }
+.holding-mini .symbol-badge { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; margin-right: 12px; flex-shrink: 0; }
+.holding-mini .info { flex: 1; }
+.holding-mini .info .name { font-size: 14px; font-weight: 600; }
+.holding-mini .info .detail { font-size: 12px; color: var(--text3); margin-top: 2px; }
+.holding-mini .pnl { text-align: right; }
+.holding-mini .pnl .price { font-size: 14px; font-weight: 600; }
+.holding-mini .pnl .pct { font-size: 12px; font-weight: 600; margin-top: 2px; }
+
+/* ===== Page 2: Portfolio ===== */
+.asset-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+.asset-tab { padding: 8px 14px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--text2); font-size: 13px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 4px; }
+.asset-tab.active { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
+.asset-tab:hover { border-color: var(--text3); }
+.asset-tab .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+
+.holding-full { display: flex; align-items: center; padding: 14px; background: var(--surface2); border-radius: var(--radius-sm); margin-bottom: 8px; }
+.holding-full .sb { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; margin-right: 14px; flex-shrink: 0; }
+.holding-full .info { flex: 1; }
+.holding-full .info .name { font-size: 15px; font-weight: 600; }
+.holding-full .info .qty { font-size: 12px; color: var(--text3); margin-top: 2px; }
+.holding-full .values { text-align: right; }
+.holding-full .values .pv { font-size: 15px; font-weight: 600; }
+.holding-full .values .cp { font-size: 12px; margin-top: 2px; }
+
+/* ===== Page 3: RAG ===== */
+.idea-input-card { background: linear-gradient(135deg, #1a2332, #111827); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+.idea-input-card textarea { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 14px; outline: none; resize: vertical; min-height: 80px; transition: 0.2s; }
+.idea-input-card textarea:focus { border-color: var(--blue); }
+.idea-input-card .char-count { text-align: right; font-size: 11px; color: var(--text3); margin-top: 4px; }
+.idea-input-card .submit-row { display: flex; gap: 10px; margin-top: 12px; }
+.idea-input-card .submit-row button { flex: 1; padding: 12px; border-radius: 10px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+.btn-primary { background: var(--blue); color: white; }
+.btn-primary:hover { background: #2563eb; }
+.btn-secondary { background: var(--card); color: var(--text2); border: 1px solid var(--border) !important; }
+
+.thinking-animation { display: flex; align-items: center; gap: 8px; padding: 16px; color: var(--text3); font-size: 14px; }
+.thinking-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); display: inline-block; animation: bounce 1.4s infinite; }
+.thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+.thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+
+.debate-card { padding: 14px; border-radius: var(--radius-sm); margin-bottom: 10px; border-left: 3px solid; }
+.debate-card.buffett { background: var(--green-bg); border-color: var(--green); }
+.debate-card.soros { background: var(--red-bg); border-color: var(--red); }
+.debate-card.munger { background: var(--purple-bg); border-color: var(--purple); }
+.debate-card.livermore { background: var(--orange-bg); border-color: var(--orange); }
+.debate-card .master-name { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.debate-card .master-style { font-size: 11px; color: var(--text3); font-weight: 400; margin-left: 6px; }
+.debate-card .master-view { font-size: 14px; margin-bottom: 4px; }
+.debate-card .master-reason { font-size: 13px; color: var(--text2); line-height: 1.5; }
+.debate-card .master-tips { margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: 12px; background: rgba(0,0,0,0.2); }
+
+.debate-summary { margin-top: 12px; padding: 14px; background: var(--blue-bg); border-radius: 10px; font-size: 13px; color: var(--blue); line-height: 1.7; }
+
+/* ===== Page 4: Audit ===== */
+.audit-card { padding: 14px; border-radius: var(--radius-sm); background: var(--surface2); margin-bottom: 10px; border-left: 3px solid var(--blue); }
+.audit-card.status-active { border-left-color: var(--green); }
+.audit-card.status-violated { border-left-color: var(--red); }
+.audit-card.status-stopped { border-left-color: var(--orange); }
+.audit-card .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.audit-card .header .symbol { font-size: 15px; font-weight: 700; }
+.audit-card .reason { font-size: 13px; color: var(--text2); margin-bottom: 8px; line-height: 1.5; }
+
+/* ===== Page 5: Opportunities ===== */
+.opp-card { padding: 14px; border-radius: var(--radius-sm); margin-bottom: 10px; background: var(--surface2); }
+.opp-card .header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.opp-card .header .opp-icon { font-size: 20px; }
+.opp-card .header .opp-title { font-size: 14px; font-weight: 600; flex: 1; }
+.opp-card .opp-desc { font-size: 13px; color: var(--text2); line-height: 1.5; }
+.opp-card .opp-tags { display: flex; gap: 6px; margin-top: 8px; }
+
+/* ===== Modal ===== */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; justify-content: center; align-items: flex-end; padding: 0; }
+.modal-overlay.show { display: flex; }
+.modal { background: var(--surface); border-radius: 20px 20px 0 0; padding: 24px 20px env(safe-area-inset-bottom, 20px); width: 100%; max-width: 430px; max-height: 85vh; overflow-y: auto; animation: slideUp 0.3s ease; }
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal .handle { width: 36px; height: 4px; border-radius: 2px; background: var(--border); margin: -8px auto 16px; }
+.modal h2 { font-size: 18px; margin-bottom: 4px; }
+.modal .modal-sub { font-size: 13px; color: var(--text3); margin-bottom: 16px; }
+.modal input, .modal textarea, .modal select { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 14px; margin-bottom: 12px; outline: none; transition: 0.2s; }
+.modal input:focus, .modal textarea:focus { border-color: var(--blue); }
+.modal textarea { resize: vertical; min-height: 70px; font-family: inherit; }
+.modal .btn-row { display: flex; gap: 10px; margin-top: 4px; }
+.modal .btn { flex: 1; padding: 12px; border-radius: 10px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; text-align: center; }
+.modal .btn-cancel { background: var(--card); color: var(--text2); border: 1px solid var(--border); }
+.modal .btn-confirm { background: var(--blue); color: white; }
+
+/* ===== Upload Zone ===== */
+.upload-zone { border: 2px dashed var(--border); border-radius: 12px; padding: 32px 20px; text-align: center; cursor: pointer; transition: 0.2s; margin-bottom: 12px; }
+.upload-zone:hover { border-color: var(--blue); background: var(--blue-bg); }
+.upload-zone .uz-icon { font-size: 36px; margin-bottom: 8px; }
+.upload-zone .uz-text { font-size: 14px; color: var(--text2); }
+.upload-zone .uz-hint { font-size: 12px; color: var(--text3); margin-top: 4px; }
+
+.ocr-result-preview { background: var(--card); border-radius: 10px; padding: 12px; margin-bottom: 12px; display: none; }
+.ocr-result-preview.show { display: block; }
+
+/* ===== Responsive ===== */
+@media (min-width: 431px) {
+  .app-shell { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div class="splash" id="splash">
+  <div class="logo">⚡</div>
+  <h1>Alpha-<span>Cabinet</span></h1>
+  <p>阿尔法内阁 · 你的数字投资办公室</p>
+  <div class="loader"></div>
+  <div class="ver">v0.2.0 Demo</div>
+</div>
+
+<!-- APP -->
+<div class="app-shell" id="app" style="display:none;">
+  <div class="status-bar"><span id="time">09:41</span><span>📶 🔋</span></div>
+
+  <div class="app-header">
+    <h1>Alpha-<span>Cabinet</span></h1>
+    <div class="header-actions">
+      <button class="header-btn" onclick="showModal('record')" title="快速记录">⚡</button>
+      <button class="header-btn" onclick="showModal('ocr')" title="截图识别">📸</button>
+    </div>
+  </div>
+
+  <div class="content" id="content">
+
+    <!-- PAGE 0: 总览 -->
+    <div class="page active" id="page-0">
+      <div class="portfolio-summary">
+        <div class="label">总资产</div>
+        <div class="value" id="totalValue">¥1,528,600</div>
+        <div class="change price-up">▲ +2.38%</div>
+      </div>
+
+      <div class="quick-stats">
+        <div class="stat-card"><div class="num">6</div><div class="lbl">持仓数</div></div>
+        <div class="stat-card"><div class="num price-up">+1.2%</div><div class="lbl">今日收益</div></div>
+        <div class="stat-card"><div class="num">4</div><div class="lbl">审计中</div></div>
+        <div class="stat-card"><div class="num">¥28.6万</div><div class="lbl">可用现金</div></div>
+      </div>
+
+      <div class="section-title">资产分布</div>
+      <div class="asset-breakdown" id="assetBreakdown"></div>
+
+      <div class="section-title">持仓概览 <span class="more" onclick="switchTab(1)">管理 →</span></div>
+      <div class="card" id="holdingsPreview"></div>
+
+      <div class="section-title">最新机会 <span class="more" onclick="switchTab(4)">全部 →</span></div>
+      <div id="opportunitiesPreview"></div>
+    </div>
+
+    <!-- PAGE 1: 资产 -->
+    <div class="page" id="page-1">
+      <div class="asset-tabs" id="assetTabs">
+        <button class="asset-tab active" data-type="all"><span class="dot" style="background:var(--blue)"></span>全部</button>
+        <button class="asset-tab" data-type="stock"><span class="dot" style="background:var(--green)"></span>股票</button>
+        <button class="asset-tab" data-type="futures"><span class="dot" style="background:var(--orange)"></span>期货</button>
+        <button class="asset-tab" data-type="crypto"><span class="dot" style="background:var(--yellow)"></span>加密货币</button>
+        <button class="asset-tab" data-type="cash"><span class="dot" style="background:var(--cyan)"></span>现金</button>
+      </div>
+      <div id="portfolioFull"></div>
+    </div>
+
+    <!-- PAGE 2: 智囊团 -->
+    <div class="page" id="page-2">
+      <div class="idea-input-card">
+        <div style="font-weight:600;margin-bottom:8px;">💡 说说你的想法</div>
+        <textarea id="ideaInput" placeholder="例如：我想买入贵州茅台，原因是茅台最近提价了，而且消费复苏明显，估值也在合理区间。但我担心大盘回调风险。大师们怎么看？" maxlength="500"></textarea>
+        <div class="char-count"><span id="charCount">0</span>/500</div>
+        <div class="submit-row">
+          <button class="btn-secondary" onclick="clearIdea()">清空</button>
+          <button class="btn-primary" onclick="startDebate()">🧠 请大师们辩论</button>
+        </div>
+      </div>
+      <div id="debateResult"></div>
+    </div>
+
+    <!-- PAGE 3: 审计 -->
+    <div class="page" id="page-3">
+      <div style="display:flex;gap:8px;margin-bottom:16px;">
+        <button class="btn-primary" style="flex:1;padding:12px;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;" onclick="showModal('ocr')">📸 截图导入记录</button>
+      </div>
+      <div id="auditList"></div>
+    </div>
+
+    <!-- PAGE 4: 机会 -->
+    <div class="page" id="page-4">
+      <button onclick="triggerScan()" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:14px;cursor:pointer;margin-bottom:16px;font-weight:600;">🔄 扫描全市场</button>
+      <div id="opportunityList"></div>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-item active" onclick="switchTab(0)"><span class="tab-icon">📊</span>总览</button>
+    <button class="tab-item" onclick="switchTab(1)"><span class="tab-icon">💼</span>资产</button>
+    <button class="tab-item" onclick="switchTab(2)"><span class="tab-icon">🧠</span>智囊团</button>
+    <button class="tab-item" onclick="switchTab(3)"><span class="tab-icon">🔍</span>审计</button>
+    <button class="tab-item" onclick="switchTab(4)"><span class="tab-icon">⚡</span>机会</button>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal" id="modalBody">
+    <div class="handle"></div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+// ====== DATA ======
+const DB = {
+  portfolios: [{
+    id:1, name:'我的组合', total_value:1528600, cash_balance:286000,
+    holdings: [
+      {id:1, symbol:'600519', name:'贵州茅台', qty:100, cost:1800, price:1880, type:'stock', value:188000},
+      {id:2, symbol:'000858', name:'五粮液', qty:500, cost:145, price:152, type:'stock', value:76000},
+      {id:3, symbol:'300750', name:'宁德时代', qty:200, cost:210, price:228, type:'stock', value:45600},
+      {id:4, symbol:'AU', name:'沪金主力', qty:10, cost:580, price:598, type:'futures', value:598000},
+      {id:5, symbol:'BTC', name:'比特币', qty:0.5, cost:420000, price:485000, type:'crypto', value:242500},
+      {id:6, symbol:'ETH', name:'以太坊', qty:5, cost:18000, price:21500, type:'crypto', value:107500},
+    ]
+  }],
+  audits: [
+    {id:1, symbol:'600519', name:'贵州茅台', buy_price:1800, reason:'茅台提价20%+消费复苏，估值处于历史低位，安全边际充足', stop_loss:1620, status:'active', current_price:1880, ai:'逻辑验证通过 ✓ 提价已在财报中体现，消费复苏趋势确认。建议继续持有，移动止损至1700。'},
+    {id:2, symbol:'300750', name:'宁德时代', buy_price:210, reason:'新能源车渗透率持续提升，宁德时代市占率第一，储能业务增长快', stop_loss:190, status:'active', current_price:228, ai:'逻辑验证通过 ✓ 新能源车销量超预期，但竞争加剧需关注。建议维持现有仓位。'},
+    {id:3, symbol:'BTC', name:'比特币', buy_price:420000, reason:'BTC减半周期+ETF持续流入，技术面突破前高', stop_loss:380000, status:'active', current_price:485000, ai:'逻辑成立 ✓ 减半效应正在显现，但波动较大请控制仓位占比。'},
+  ],
+  debates: [],
+  opportunities: [
+    {type:'sector', title:'半导体板块资金大幅流入', desc:'半导体板块今日净流入45.2亿，涨幅2.35%，连续3日资金净流入', symbol:'688981', master:'巴菲特'},
+    {type:'volume', title:'沪金突破前高', desc:'沪金主力突破600元/克，成交量放大50%，趋势确认', symbol:'AU', master:'利弗莫尔'},
+    {type:'macro', title:'美联储降息预期升温', desc:'市场预期9月降息概率升至75%，利好风险资产', symbol:'', master:'索罗斯'}
+  ],
+  assetClasses: {
+    stock: {label:'股票', color:'var(--green)', icon:'📈'},
+    futures: {label:'期货', color:'var(--orange)', icon:'⛽'},
+    crypto: {label:'加密货币', color:'var(--yellow)', icon:'₿'},
+    cash: {label:'现金资产', color:'var(--cyan)', icon:'💰'}
+  }
+};
+
+const MASTER_DB = {
+  '巴菲特': {color:'var(--green)', style:'价值投资', emoji:'🦸‍♂️', desc:'注重安全边际、护城河和长期价值'},
+  '索罗斯': {color:'var(--red)', style:'反身性理论', emoji:'🎯', desc:'关注市场情绪、趋势拐点和宏观博弈'},
+  '芒格': {color:'var(--purple)', style:'多元思维模型', emoji:'🧠', desc:'运用跨学科思维，避免认知偏误'},
+  '利弗莫尔': {color:'var(--orange)', style:'趋势交易', emoji:'📈', desc:'强调关键点位、趋势确认和严格止损'}
+};
+
+const SYM_COLORS = ['#3b82f6','#22c55e','#a855f7','#f59e0b','#ef4444','#06b6d4','#ec4899','#84cc16'];
+
+function fmt(n) { return '¥' + Number(n).toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function fmtShort(n) {
+  const abs = Math.abs(n);
+  if (abs >= 10000) return '¥' + (n/10000).toFixed(1) + '万';
+  return fmt(n);
+}
+function getColor(i) { return SYM_COLORS[i % SYM_COLORS.length]; }
+
+function formatTime() { const d = new Date(); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+
+// ====== Renders ======
+function renderDashboard() {
+  const p = DB.portfolios[0];
+  const totalCost = p.holdings.reduce((s, h) => s + h.cost * h.qty, 0);
+  const pnl = ((p.total_value - p.cash_balance - totalCost) / totalCost * 100) || 0;
+
+  document.getElementById('totalValue').textContent = fmt(p.total_value);
+  const el = document.querySelector('.portfolio-summary .change');
+  el.className = 'change ' + (pnl >= 0 ? 'price-up' : 'price-down');
+  el.innerHTML = (pnl >= 0 ? '▲ ' : '▼ ') + Math.abs(pnl).toFixed(2) + '%';
+
+  // Asset breakdown
+  const types = ['stock', 'futures', 'crypto', 'cash'];
+  const typeData = {};
+  types.forEach(t => typeData[t] = {value: 0, items: []});
+  p.holdings.forEach(h => {
+    if (typeData[h.type]) {
+      typeData[h.type].value += h.value || (h.price * h.qty);
+      typeData[h.type].items = typeData[h.type].items || [];
+    }
+  });
+  typeData.cash = typeData.cash || {value: p.cash_balance};
+  typeData.cash.value = p.cash_balance;
+
+  const totalInvested = types.reduce((s, t) => s + (typeData[t]?.value || 0), 0);
+  document.getElementById('assetBreakdown').innerHTML = types.map(t => {
+    const c = DB.assetClasses[t];
+    const v = typeData[t]?.value || 0;
+    const pct = totalInvested > 0 ? (v/totalInvested*100) : 0;
+    return `<div class="asset-type-card" style="border-left-color:${c.color}">
+      <div class="at-label">${c.icon} ${c.label}</div>
+      <div class="at-value">${fmtShort(v)}</div>
+      <div class="at-pct" style="color:${c.color}">${pct.toFixed(1)}%</div>
+    </div>`;
+  }).join('');
+
+  // Holdings preview (top 4)
+  const preview = document.getElementById('holdingsPreview');
+  preview.innerHTML = p.holdings.slice(0,4).map((h, i) => {
+    const pnlPct = ((h.price - h.cost) / h.cost * 100);
+    const isUp = pnlPct >= 0;
+    return `<div class="holding-mini">
+      <div class="symbol-badge" style="background:${getColor(i)}22;color:${getColor(i)}">${h.symbol.slice(0,2)}</div>
+      <div class="info"><div class="name">${h.name}</div><div class="detail">${h.qty}${h.type==='futures'?'手':h.type==='crypto'?h.type==='BTC'?'枚':'枚':'股'} · ${fmt(h.cost)}</div></div>
+      <div class="pnl"><div class="price">${fmt(h.price)}</div><div class="pct ${isUp ? 'price-up':'price-down'}">${isUp?'▲':'▼'}${Math.abs(pnlPct).toFixed(1)}%</div></div>
+    </div>`;
+  }).join('');
+  if (p.holdings.length > 4) preview.innerHTML += `<div style="text-align:center;padding:8px 0 0;color:var(--text3);font-size:12px;">还有 ${p.holdings.length-4} 个持仓</div>`;
+
+  // Opportunities preview
+  const oppPrev = document.getElementById('opportunitiesPreview');
+  oppPrev.innerHTML = DB.opportunities.slice(0,2).map(o => {
+    return `<div class="card" style="cursor:default;padding:14px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+        <span>${o.type==='sector'?'🏭':'📈'}</span>
+        <span style="font-weight:600;flex:1;font-size:14px;">${o.title}</span>
+      </div>
+      <div style="font-size:13px;color:var(--text2);">${o.desc}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderPortfolio(type) {
+  const p = DB.portfolios[0];
+  let items = type && type !== 'all' ? p.holdings.filter(h => h.type === type) : p.holdings;
+  const container = document.getElementById('portfolioFull');
+  if (!items.length) {
+    container.innerHTML = `<div class="card" style="text-align:center;padding:40px;color:var(--text3);">暂无${type ? DB.assetClasses[type]?.label || '' : ''}持仓</div>`;
+    return;
+  }
+  container.innerHTML = items.map((h, i) => {
+    const marketVal = h.value || (h.price * h.qty);
+    const pnlPct = ((h.price - h.cost) / h.cost * 100);
+    const isUp = pnlPct >= 0;
+    return `<div class="holding-full">
+      <div class="sb" style="background:${getColor(i)}22;color:${getColor(i)}">${h.symbol.slice(0,3)}</div>
+      <div class="info">
+        <div class="name">${h.name}</div>
+        <div class="qty">${h.qty} ${h.type==='futures'?'手':h.type==='crypto'?h.type==='BTC'?'枚':'枚':'股'} · ${DB.assetClasses[h.type]?.icon || ''} ${DB.assetClasses[h.type]?.label || h.type}</div>
+      </div>
+      <div class="values">
+        <div class="pv">${fmt(marketVal)}</div>
+        <div class="cp ${isUp ? 'price-up':'price-down'}">${isUp?'▲':'▼'} ${Math.abs(pnlPct).toFixed(1)}%</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderAudits() {
+  const container = document.getElementById('auditList');
+  if (!DB.audits.length) {
+    container.innerHTML = '<div class="card" style="text-align:center;padding:40px;color:var(--text3);">暂无审计记录<br><span style="font-size:13px;">截图或手动记录买入逻辑，AI 帮你跟踪验证</span></div>';
+    return;
+  }
+  container.innerHTML = DB.audits.map(a => {
+    const pnlPct = ((a.current_price - a.buy_price) / a.buy_price * 100);
+    const isUp = pnlPct >= 0;
+    const st = a.status;
+    return `<div class="audit-card status-${st}">
+      <div class="header">
+        <span class="symbol">${a.symbol} ${a.name}</span>
+        <span class="badge ${st==='active'?'badge-green':st==='violated'?'badge-red':'badge-orange'}">${st === 'active' ? '进行中' : st === 'violated' ? '止损' : '已完成'}</span>
+      </div>
+      <div class="reason">📝 ${a.reason}</div>
+      <div style="display:flex;gap:12px;font-size:12px;color:var(--text3);margin-bottom:8px;">
+        <span>买入: ${fmt(a.buy_price)}</span>
+        <span>现价: <span class="${isUp?'price-up':'price-down'}">${fmt(a.current_price)}</span></span>
+        <span>盈亏: <span class="${isUp?'price-up':'price-down'}">${fmtPct(pnlPct)}</span></span>
+        ${a.stop_loss ? `<span>止损: ${fmt(a.stop_loss)}</span>` : ''}
+      </div>
+      <div style="font-size:13px;color:var(--blue);padding:8px 10px;background:var(--blue-bg);border-radius:8px;line-height:1.5;">🤖 ${a.ai}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderOpportunities() {
+  const container = document.getElementById('opportunityList');
+  container.innerHTML = DB.opportunities.map(o => {
+    return `<div class="opp-card">
+      <div class="header">
+        <span class="opp-icon">${o.type==='sector'?'🏭':o.type==='volume'?'📈':'🌍'}</span>
+        <span class="opp-title">${o.title}</span>
+        <span class="badge ${o.type==='sector'?'badge-blue':o.type==='volume'?'badge-orange':'badge-purple'}">${o.type==='sector'?'板块':o.type==='volume'?'突破':'宏观'}</span>
+      </div>
+      <div class="opp-desc">${o.desc}</div>
+      ${o.symbol || o.master ? `<div class="opp-tags">${o.symbol ? `<span class="badge" style="background:var(--surface2);color:var(--text3);border:1px solid var(--border);">${o.symbol}</span>` : ''}${o.master ? `<span class="badge badge-purple">${o.master}</span>` : ''}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function fmtPct(n) { return (n > 0 ? '+' : '') + n.toFixed(2) + '%'; }
+
+// ====== Debate ======
+async function startDebate() {
+  const input = document.getElementById('ideaInput');
+  const idea = input.value.trim();
+  if (!idea) { alert('请输入你的想法！'); return; }
+
+  const btn = document.querySelector('.idea-input-card .btn-primary');
+  const origText = btn.innerHTML;
+  btn.innerHTML = '🧠 大师们正在思考...';
+  btn.disabled = true;
+
+  document.getElementById('debateResult').innerHTML = `<div class="thinking-animation">🤔 大师们正在分析你的想法 <span class="thinking-dots"><span>.</span><span>.</span><span>.</span></span></div>`;
+
+  try {
+    // 调用后端真实 AI 接口
+    const res = await fetch('/rag/debate', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({idea: idea})
+    });
+    if (!res.ok) throw new Error('API 返回 ' + res.status);
+    const data = await res.json();
+    const masters = data.debate_result?.masters || [];
+    const summary = data.summary || '';
+
+    const nameKeyMap = {
+      '巴菲特': 'buffett', '索罗斯': 'soros', '芒格': 'munger', '利弗莫尔': 'livermore'
+    };
+
+    const html = masters.map(m => {
+      const key = nameKeyMap[m.name] || 'buffett';
+      const db = MASTER_DB[m.name];
+      const content = m.content || '';
+      // 分离立场和正文：看第一句判断
+      const firstLine = content.split(/[。！\n]/)[0] || '';
+      const isBullish = firstLine.includes('看好') || firstLine.includes('认同') || firstLine.includes('值得') || firstLine.includes('机会');
+      const isBearish = firstLine.includes('不看好') || firstLine.includes('风险') || firstLine.includes('警惕') || firstLine.includes('谨慎');
+      const emoji = isBullish ? '📈' : isBearish ? '📉' : '🤔';
+      return `<div class="debate-card ${key}">
+        <div class="master-name">${db?.emoji || '🧠'} ${m.name} <span class="master-style">${m.style || ''}</span></div>
+        <div class="master-view" style="color:${isBullish ? 'var(--green)' : isBearish ? 'var(--red)' : 'var(--orange)'}">${emoji} ${firstLine}</div>
+        <div class="master-reason">${content}</div>
+      </div>`;
+    }).join('');
+
+    const summaryHtml = summary ? `<div class="debate-summary"><strong>📋 辩论总结</strong><br>${summary}</div>` : '';
+    document.getElementById('debateResult').innerHTML = html + summaryHtml;
+    DB.debates.push({idea, summary});
+
+  } catch (e) {
+    document.getElementById('debateResult').innerHTML = `<div class="card" style="text-align:center;padding:32px;color:var(--red);">
+      ❌ 调用 AI 失败：${e.message}<br><span style="font-size:13px;color:var(--text3);">请检查服务器是否运行，API 配置是否正确</span>
+    </div>`;
+  }
+
+  btn.innerHTML = origText;
+  btn.disabled = false;
+}
+
+function clearIdea() {
+  document.getElementById('ideaInput').value = '';
+  document.getElementById('charCount').textContent = '0';
+}
+
+// ====== Scan ======
+async function triggerScan() {
+  const btn = document.querySelector('[onclick="triggerScan()"]');
+  btn.textContent = '🔄 扫描中...';
+  btn.disabled = true;
+  await new Promise(r => setTimeout(r, 2500));
+  const newOpp = {
+    type:'volume', title:'沪深300突破关键阻力位',
+    desc:'沪深300指数放量突破4200点关键阻力位，成交额较前日放大35%，市场情绪回暖，关注权重股表现',
+    symbol:'000300', master:'利弗莫尔'
+  };
+  DB.opportunities.unshift(newOpp);
+  renderOpportunities();
+  btn.textContent = '🔄 扫描全市场';
+  btn.disabled = false;
+}
+
+// ====== Tabs ======
+function switchTab(idx) {
+  document.querySelectorAll('.page').forEach((p, i) => p.classList.toggle('active', i === idx));
+  document.querySelectorAll('.tab-item').forEach((t, i) => t.classList.toggle('active', i === idx));
+  document.getElementById('content').scrollTop = 0;
+}
+
+// ====== Portfolio filter ======
+document.addEventListener('click', function(e) {
+  const tab = e.target.closest('.asset-tab');
+  if (!tab) return;
+  document.querySelectorAll('.asset-tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  renderPortfolio(tab.dataset.type);
+});
+
+// ====== Modal ======
+function showModal(type) {
+  const overlay = document.getElementById('modal');
+  const content = document.getElementById('modalContent');
+
+  if (type === 'ocr') {
+    content.innerHTML = `
+      <h2>📸 截图导入记录</h2>
+      <div class="modal-sub">上传持仓截图或买入逻辑截图，AI自动识别</div>
+      <div class="upload-zone" onclick="simulateOCR()">
+        <div class="uz-icon">📤</div>
+        <div class="uz-text">点击上传截图</div>
+        <div class="uz-hint">支持 JPG / PNG / WebP</div>
+      </div>
+      <div class="ocr-result-preview" id="ocrResult">
+        <div style="font-weight:600;margin-bottom:8px;">✅ AI 识别结果</div>
+        <div id="ocrData"></div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-cancel" onclick="closeModal()">取消</button>
+          <button class="btn btn-confirm" onclick="confirmOCR()">确认导入</button>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:4px;">
+        <button class="btn btn-cancel" onclick="closeModal()">取消</button>
+      </div>
+    `;
+  } else if (type === 'record') {
+    content.innerHTML = `
+      <h2>⚡ 快速记录</h2>
+      <div class="modal-sub">截图太麻烦？快速输入也行</div>
+      <input id="r-symbol" placeholder="代码（如 600519）">
+      <input id="r-name" placeholder="名称（如 贵州茅台）">
+      <input id="r-price" placeholder="买入价格" type="number" step="0.01">
+      <textarea id="r-reason" placeholder="买入逻辑：为什么买？"></textarea>
+      <input id="r-stop" placeholder="止损位（可选）" type="number" step="0.01">
+      <div style="margin-bottom:12px;">
+        <select id="r-type">
+          <option value="stock">股票</option>
+          <option value="futures">期货</option>
+          <option value="crypto">加密货币</option>
+        </select>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-cancel" onclick="closeModal()">取消</button>
+        <button class="btn btn-confirm" onclick="submitRecord()">记录</button>
+      </div>
+    `;
+  }
+  overlay.classList.add('show');
+}
+
+function closeModal() { document.getElementById('modal').classList.remove('show'); }
+
+function simulateOCR() {
+  document.querySelector('.upload-zone').style.display = 'none';
+  const result = document.getElementById('ocrResult');
+  result.classList.add('show');
+  document.getElementById('ocrData').innerHTML = `
+    <div style="font-size:13px;color:var(--text2);line-height:1.6;">
+      📄 识别到以下内容：<br><br>
+      <strong>贵州茅台</strong> 600519 × 100股 @ ¥1,800<br>
+      <strong>五粮液</strong> 000858 × 500股 @ ¥145<br>
+      <strong>合计市值：</strong> ¥262,500<br><br>
+      <span style="color:var(--green);">✓ 已自动匹配到「我的组合」</span>
+    </div>
+  `;
+}
+
+function confirmOCR() {
+  // Simulate adding data
+  DB.portfolios[0].holdings.push(
+    {id:Date.now(), symbol:'600519', name:'贵州茅台', qty:100, cost:1800, price:1880, type:'stock', value:188000}
+  );
+  renderDashboard();
+  renderPortfolio('all');
+  closeModal();
+  document.querySelector('.upload-zone').style.display = '';
+  document.getElementById('ocrResult').classList.remove('show');
+}
+
+function submitRecord() {
+  const symbol = document.getElementById('r-symbol').value;
+  const name = document.getElementById('r-name').value;
+  const price = parseFloat(document.getElementById('r-price').value);
+  const reason = document.getElementById('r-reason').value;
+  const stop = parseFloat(document.getElementById('r-stop').value) || null;
+  if (!symbol || !name || !price || !reason) { alert('请填写完整信息'); return; }
+
+  DB.audits.unshift({
+    id:Date.now(), symbol, name, buy_price: price, reason, stop_loss: stop,
+    status: 'active', current_price: price, ai: 'AI 正在分析你的买入逻辑...'
+  });
+  renderAudits();
+  closeModal();
+}
+
+// ====== Character count ======
+document.addEventListener('input', function(e) {
+  if (e.target.id === 'ideaInput') {
+    document.getElementById('charCount').textContent = e.target.value.length;
+  }
+});
+
+// ====== Init ======
+function init() {
+  document.getElementById('time').textContent = formatTime();
+  setInterval(() => { document.getElementById('time').textContent = formatTime(); }, 30000);
+
+  renderDashboard();
+  renderPortfolio('all');
+  renderAudits();
+  renderOpportunities();
+
+  document.getElementById('splash').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+
+  document.getElementById('modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
